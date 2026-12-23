@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sunbeam Kart Cup</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: #7ed6c9; font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; }
+  #wrap { position: relative; width: 100vw; height: 100vh; }
+  canvas#game { display: block; width: 100%; height: 100%; }
+  .hud { position: absolute; color: #123; pointer-events: none; text-shadow: 0 2px 0 rgba(255,255,255,.55); }
+  #lapBox { top: 14px; left: 18px; background: rgba(255,251,235,.92); border: 4px solid #123a4a; border-radius: 18px; padding: 8px 18px 10px; box-shadow: 0 6px 0 rgba(18,58,74,.35); }
+  #lapBox .small { font-size: 15px; font-weight: 800; letter-spacing: 3px; color: #e4572e; }
+  #lapBox .big { font-size: 46px; font-weight: 900; line-height: 1; color: #123a4a; }
+  #posBox { top: 14px; right: 18px; text-align: center; background: #ffcf3f; border: 4px solid #123a4a; border-radius: 18px; padding: 8px 20px 10px; box-shadow: 0 6px 0 rgba(18,58,74,.35); }
+  #posBox .small { font-size: 15px; font-weight: 800; letter-spacing: 3px; color: #9c3d12; }
+  #posBox .big { font-size: 46px; font-weight: 900; line-height: 1; color: #123a4a; }
+  #timeBox { top: 128px; left: 18px; background: rgba(18,58,74,.82); color: #fff8e6; border-radius: 14px; padding: 7px 14px; font-size: 20px; font-weight: 800; text-shadow: none; }
+  #timeBox span { color: #ffcf3f; }
+  #standings { top: 128px; right: 18px; background: rgba(255,251,235,.9); border: 3px solid #123a4a; border-radius: 14px; padding: 8px 12px; font-size: 16px; font-weight: 700; min-width: 168px; }
+  #standings div { display: flex; align-items: center; gap: 7px; padding: 1.5px 0; }
+  #standings .dot { width: 14px; height: 14px; border-radius: 4px; border: 2px solid #123a4a; flex: none; }
+  #standings .me { color: #e4572e; }
+  #itemBox { left: 18px; bottom: 18px; width: 118px; height: 118px; background: rgba(255,251,235,.94); border: 5px solid #123a4a; border-radius: 22px; text-align: center; box-shadow: 0 6px 0 rgba(18,58,74,.35); }
+  #itemIcon { font-size: 54px; line-height: 78px; }
+  #itemName { font-size: 12px; line-height: 1.15; padding: 0 4px; font-weight: 900; letter-spacing: 1px; color: #123a4a; }
+  #speedBox { right: 18px; bottom: 18px; text-align: right; background: rgba(18,58,74,.82); color: #fff8e6; border-radius: 16px; padding: 8px 18px; text-shadow: none; }
+  #speedBox .big { font-size: 44px; font-weight: 900; line-height: 1; }
+  #speedBox .small { font-size: 14px; font-weight: 800; letter-spacing: 2px; color: #7ed6c9; }
+  #minimap { position: absolute; right: 18px; bottom: 128px; background: rgba(255,251,235,.88); border: 3px solid #123a4a; border-radius: 14px; }
+  #banner { top: 12%; left: 0; right: 0; text-align: center; font-size: 92px; font-weight: 900; color: #fff8e6; -webkit-text-stroke: 3px #123a4a; text-shadow: 0 8px 0 rgba(18,58,74,.45); letter-spacing: 2px; }
+  #subbanner { top: calc(12% + 108px); left: 0; right: 0; text-align: center; font-size: 30px; font-weight: 900; color: #123a4a; }
+  #toast { bottom: 150px; left: 0; right: 0; text-align: center; font-size: 34px; font-weight: 900; color: #fff8e6; -webkit-text-stroke: 2px #123a4a; text-shadow: 0 5px 0 rgba(18,58,74,.4); opacity: 0; transition: opacity .25s; }
+  .panel { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: rgba(18,58,74,.34); }
+  .card { background: #fffbeb; border: 5px solid #123a4a; border-radius: 26px; padding: 26px 44px; text-align: center; box-shadow: 0 12px 0 rgba(18,58,74,.4); max-width: 760px; }
+  .card h1 { font-size: 58px; font-weight: 900; color: #e4572e; letter-spacing: 1px; line-height: 1.05; }
+  .card h2 { font-size: 40px; font-weight: 900; color: #123a4a; }
+  .card p { font-size: 19px; font-weight: 700; color: #2c5a6e; margin-top: 8px; line-height: 1.45; }
+  .btn { pointer-events: auto; cursor: pointer; font: inherit; font-size: 26px; font-weight: 900; color: #123a4a; background: #ffcf3f; border: 4px solid #123a4a; border-radius: 16px; padding: 12px 42px; box-shadow: 0 6px 0 #123a4a; }
+  .btn:hover { background: #ffd95e; transform: translateY(-2px); box-shadow: 0 8px 0 #123a4a; }
+  .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #123a4a; }
+  #colors { display: flex; gap: 10px; justify-content: center; margin-top: 6px; }
+  .swatch { pointer-events: auto; cursor: pointer; width: 46px; height: 46px; border-radius: 12px; border: 4px solid #123a4a; }
+  .swatch.sel { outline: 4px solid #fff; box-shadow: 0 0 0 7px #e4572e; }
+  table.results { margin: 10px auto 4px; border-collapse: collapse; font-size: 21px; font-weight: 800; color: #123a4a; }
+  table.results td { padding: 4px 16px; text-align: left; }
+  table.results tr.me td { color: #e4572e; }
+  .hidden { display: none !important; }
+  #hint { bottom: 18px; left: 0; right: 0; text-align: center; font-size: 16px; font-weight: 800; color: #fff8e6; text-shadow: 0 2px 3px rgba(18,58,74,.8); }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1280" height="720"></canvas>
+  <div class="hud" id="lapBox"><div class="small">LAP</div><div class="big" id="lapNum">1/3</div></div>
+  <div class="hud" id="posBox"><div class="small">POSITION</div><div class="big" id="posNum">8th</div></div>
+  <div class="hud" id="timeBox">TIME <span id="timeNum">0:00.0</span> &nbsp; BEST <span id="bestNum">--:--</span></div>
+  <div class="hud" id="standings"></div>
+  <canvas id="minimap" width="220" height="150"></canvas>
+  <div class="hud" id="itemBox"><div id="itemIcon">🎁</div><div id="itemName">ITEM</div></div>
+  <div class="hud" id="speedBox"><div class="big" id="speedNum">0</div><div class="small">KM/H</div></div>
+  <div class="hud" id="banner"></div>
+  <div class="hud" id="subbanner"></div>
+  <div class="hud" id="toast"></div>
+  <div class="hud" id="hint">↑ / W drive &nbsp;·&nbsp; ← → steer &nbsp;·&nbsp; SPACE use item &nbsp;·&nbsp; SHIFT drift &nbsp;·&nbsp; mouse steers too</div>
+
+  <div class="panel" id="menu">
+    <div class="card">
+      <h1>☀️ SUNBEAM<br>KART CUP</h1>
+      <p>Eight karts, three laps around Bubble Bay. Grab the glowing<br>
+      item boxes, drift the hairpins, and cross the finish first!</p>
+      <p>Pick your kart colour:</p>
+      <div id="colors"></div>
+      <p style="margin-top:14px"><button class="btn" id="startBtn">🏁 START RACE</button></p>
+      <p>Arrows / WASD drive · SPACE item · SHIFT drift · P pause · M mute</p>
+    </div>
+  </div>
+
+  <div class="panel hidden" id="results">
+    <div class="card">
+      <h2 id="resultTitle">🏆 YOU WIN!</h2>
+      <table class="results" id="resultTable"></table>
+      <p style="margin-top:14px"><button class="btn" id="againBtn">↻ RACE AGAIN</button></p>
+    </div>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
